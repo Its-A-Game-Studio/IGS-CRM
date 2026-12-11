@@ -6,8 +6,10 @@ import {
   ChevronRight,
   Download,
   Edit3,
+  Info,
   List,
   Plus,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import {
@@ -24,9 +26,10 @@ import {
   isOverdueDate,
   isTodayDate,
   isWithinNextDays,
+  normalizeCompanyName,
   todayIsoDate,
 } from '../../lib/validators';
-import { ConfirmDialog, EmptyState, Modal, StatusTag } from '../ui/NotebookPrimitives';
+import { ConfirmDialog, EmptyState, Modal, SafeLink, StatusTag } from '../ui/NotebookPrimitives';
 
 type TaskFilterView = 'today' | 'upcoming' | 'overdue' | 'week' | 'completed' | 'all';
 
@@ -58,6 +61,9 @@ export function TasksView({
   onSaveTask,
   onQuickUpdateTask,
   onDeleteTask,
+  onOpenCompany,
+  onBrowseCompanies,
+  onOpenAiOutreach,
 }: {
   tasks: TaskItem[];
   companies: Company[];
@@ -70,6 +76,9 @@ export function TasksView({
   onSaveTask: (data: Partial<TaskItem>, existing?: TaskItem | null) => Promise<void>;
   onQuickUpdateTask: (task: TaskItem, patch: Partial<TaskItem>) => Promise<void>;
   onDeleteTask: (task: TaskItem) => Promise<void>;
+  onOpenCompany?: (company: Company) => void;
+  onBrowseCompanies?: () => void;
+  onOpenAiOutreach?: (companyId: string) => void;
 }) {
   const [filterView, setFilterView] = useState<TaskFilterView>('all');
   const [displayMode, setDisplayMode] = useState<'list' | 'calendar'>('list');
@@ -83,6 +92,7 @@ export function TasksView({
   const [form, setForm] = useState<Partial<TaskItem>>(EMPTY_TASK);
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<TaskItem | null>(null);
+  const [infoTask, setInfoTask] = useState<TaskItem | null>(null);
 
   useEffect(() => {
     if (initialView && ['today', 'upcoming', 'overdue', 'week', 'completed', 'all'].includes(initialView)) {
@@ -375,6 +385,15 @@ export function TasksView({
 
                     <button
                       type="button"
+                      onClick={() => setInfoTask(t)}
+                      className="p-1.5 rounded-lg border border-zinc-200 dark:border-[#3A3B40] bg-white dark:bg-[#202124] text-zinc-600 dark:text-[#B8B5AC] hover:text-zinc-950 dark:hover:text-zinc-50 hover:bg-zinc-50 dark:hover:bg-[#2A2B2F] transition-colors cursor-pointer"
+                      aria-label="View task and company info"
+                      title="Task and company info"
+                    >
+                      <Info className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => openEdit(t)}
                       className="p-1.5 rounded-lg border border-zinc-200 dark:border-[#3A3B40] bg-white dark:bg-[#202124] text-zinc-600 dark:text-[#B8B5AC] hover:text-zinc-950 dark:hover:text-zinc-50 hover:bg-zinc-50 dark:hover:bg-[#2A2B2F] transition-colors cursor-pointer"
                       aria-label="Edit task"
@@ -490,6 +509,51 @@ export function TasksView({
           </div>
         </div>
       )}
+
+      <Modal open={Boolean(infoTask)} onClose={() => setInfoTask(null)} title="Task & Company Info" accentColor="pink" maxWidth="max-w-3xl">
+        {infoTask && (() => {
+          const taskCompanyName = infoTask.companyName || infoTask.title.replace(/^(email\s+outreach\s+to|outreach\s+to|follow\s+up\s+with|contact)\s+/i, '').trim();
+          const normalizedTaskCompany = normalizeCompanyName(taskCompanyName);
+          const company = companies.find((c) => c.id === infoTask.companyId)
+            || (normalizedTaskCompany ? companies.find((c) => normalizeCompanyName(c.name) === normalizedTaskCompany) : null)
+            || null;
+          const contact = contacts.find((c) => c.id === infoTask.contactId) || null;
+          const job = jobs.find((j) => j.id === infoTask.jobId) || null;
+          const detail = (label: string, value?: string) => value ? (
+            <div key={label} className="rounded-lg bg-white dark:bg-[#202124] border border-zinc-200 dark:border-[#3A3B40] p-3">
+              <div className="text-[10px] uppercase tracking-wide text-zinc-500 dark:text-[#B8B5AC]">{label}</div>
+              <div className="mt-1 text-xs text-zinc-800 dark:text-zinc-200 whitespace-pre-wrap break-words">{value}</div>
+            </div>
+          ) : null;
+          const linkedDetail = (label: string, href: string | undefined, kind: 'web' | 'email' | 'phone') => {
+            if (!href) return null;
+            const linkHref = kind === 'email' ? `mailto:${href}` : kind === 'phone' ? `tel:${href.replace(/[^+\d]/g, '')}` : href;
+            const linkLabel = kind === 'email' || kind === 'phone' ? href : undefined;
+            return <div key={label} className="rounded-lg bg-white dark:bg-[#202124] border border-zinc-200 dark:border-[#3A3B40] p-3">
+              <div className="text-[10px] uppercase tracking-wide text-zinc-500 dark:text-[#B8B5AC]">{label}</div>
+              <div className="mt-1 text-xs"><SafeLink href={linkHref} label={linkLabel} /></div>
+            </div>;
+          };
+          return <div className="space-y-5">
+            <section className="space-y-2">
+              <h3 className="text-sm font-bold text-zinc-900 dark:text-[#F5F2E9]">What to do</h3>
+              <div className="rounded-xl border border-zinc-200 dark:border-[#3A3B40] bg-white dark:bg-[#202124] p-4 space-y-2">
+                <div className="font-semibold text-sm text-zinc-900 dark:text-[#F5F2E9]">{infoTask.title}</div>
+                <p className="text-xs leading-relaxed text-zinc-600 dark:text-[#B8B5AC]">{infoTask.description || 'No extra instructions recorded. Use the task title as the main action.'}</p>
+                <div className="flex flex-wrap gap-2 text-xs"><StatusTag tone="neutral">{infoTask.status}</StatusTag><StatusTag tone={infoTask.priority === 'High' ? 'danger' : 'info'}>{infoTask.priority} priority</StatusTag><StatusTag tone="neutral">Due {formatShortDate(infoTask.dueDate)}</StatusTag>{infoTask.assignedTo && <StatusTag tone="neutral">Owner: {infoTask.assignedTo}</StatusTag>}</div>
+              </div>
+            </section>
+            {company ? <section className="space-y-2">
+              <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-bold text-zinc-900 dark:text-[#F5F2E9]">{company.name}</h3>{onOpenCompany && <button type="button" onClick={() => { setInfoTask(null); onOpenCompany(company); }} className="nb-btn px-3 py-1.5 text-xs bg-white dark:bg-[#202124] text-zinc-700 dark:text-zinc-300 cursor-pointer">Open full company record</button>}</div>
+              <div className="grid sm:grid-cols-2 gap-2">
+                {detail('What the company does', company.businessCategory)}{detail('Services / market', company.servicesMarket)}{detail('Technology skills', company.technologySkills)}{detail('Location', [company.cityBase, company.region, company.country].filter(Boolean).join(', '))}{linkedDetail('Company website', company.officialWebsite, 'web')}{linkedDetail('Contact / enquiry page', company.contactEnquiryPage, 'web')}{linkedDetail('General email', company.publicGeneralEmail, 'email')}{linkedDetail('Careers / HR email', company.publicCareersHrEmail, 'email')}{linkedDetail('Phone', company.publicPhone, 'phone')}{linkedDetail('LinkedIn / company search', company.linkedinCompanySearch, 'web')}{detail('Founder / leader', [company.publicFounderLeader, company.publicRole].filter(Boolean).join(' · '))}{detail('IGS fit / hiring evidence', [company.hiringEvidenceRole, company.remoteFromIndiaStatus].filter(Boolean).join(' · '))}{detail('Suggested outreach route', company.suggestedOutreachRoute)}{detail('Company notes', company.notes)}{detail('Pipeline / outreach', [company.pipelineStage, company.outreachStatus].filter(Boolean).join(' · '))}{detail('Company next action', company.nextAction)}
+              </div>
+              {onOpenAiOutreach && <button type="button" onClick={() => { setInfoTask(null); onOpenAiOutreach(company.id); }} className="nb-btn-primary px-3.5 py-2 text-xs inline-flex items-center gap-1.5 cursor-pointer"><Sparkles className="w-3.5 h-3.5" />Draft or revise email with AI</button>}
+            </section> : <section className="space-y-2 rounded-xl border border-amber-300/60 dark:border-amber-500/30 bg-amber-50/60 dark:bg-amber-500/5 p-4"><p className="text-xs text-zinc-700 dark:text-zinc-300">No matching company record was found for <strong>{taskCompanyName || 'this task'}</strong>.</p><p className="text-xs text-zinc-500 dark:text-[#B8B5AC]">You can still browse the company list and select its profile.</p><button type="button" onClick={() => { setInfoTask(null); onBrowseCompanies?.(); }} disabled={!onBrowseCompanies} className="nb-btn px-3 py-1.5 text-xs bg-white dark:bg-[#202124] text-zinc-700 dark:text-zinc-300 cursor-pointer disabled:opacity-50">Browse company records</button></section>}
+            {(contact || job) && <section className="grid sm:grid-cols-2 gap-2">{contact && <div className="space-y-2"><h3 className="text-sm font-bold text-zinc-900 dark:text-[#F5F2E9]">Contact</h3>{detail('Name / role', [contact.fullName, contact.designation].filter(Boolean).join(' · '))}{linkedDetail('Email', contact.email, 'email')}{linkedDetail('Phone', contact.phone, 'phone')}{linkedDetail('LinkedIn profile', contact.linkedinProfile, 'web')}</div>}{job && <div className="space-y-2"><h3 className="text-sm font-bold text-zinc-900 dark:text-[#F5F2E9]">Related job</h3>{detail('Role', job.jobTitle || job.hiringEvidenceRole)}{detail('Company', job.companyName)}{detail('Skills / requirements', job.requiredSkills)}{linkedDetail('Job listing', job.jobListingUrl, 'web')}{linkedDetail('Company website', job.officialWebsite, 'web')}</div>}</section>}
+          </div>;
+        })()}
+      </Modal>
 
       {/* Add / Edit Task Modal */}
       <Modal

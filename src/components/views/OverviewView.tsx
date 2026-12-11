@@ -195,13 +195,9 @@ export function OverviewView({
       (c) => c.igsPriority.toLowerCase() === 'high' && !CLOSED_COMPANY_STAGES.has(c.pipelineStage),
     ).length;
 
-    const contactsAvailable =
-      contacts.length +
-      companies.filter(
-        (c) =>
-          (c.publicGeneralEmail || c.publicCareersHrEmail || c.publicPhone) &&
-          !companyContactIds.has(c.id),
-      ).length;
+    // This KPI represents records in the Contacts directory. Company-level
+    // email/phone fields are shown on company profiles, not as contact records.
+    const contactsAvailable = contacts.length;
 
     const companiesContacted = companies.filter(
       (c) =>

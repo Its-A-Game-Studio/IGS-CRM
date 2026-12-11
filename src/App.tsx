@@ -1369,6 +1369,9 @@ function CrmWorkspace() {
               onSaveTask={handleSaveTask}
               onQuickUpdateTask={handleQuickUpdateTask}
               onDeleteTask={handleDeleteTask}
+              onOpenCompany={(company) => setSelectedCompanyId(company.id)}
+              onBrowseCompanies={() => setActiveTab('companies')}
+              onOpenAiOutreach={(companyId) => openAiHubTool('outreach', companyId)}
             />
           ) : activeTab === 'analytics' ? (
             <AnalyticsView
