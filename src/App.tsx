@@ -1224,7 +1224,21 @@ function CrmWorkspace() {
         )}
 
         {!workspace && loading ? (
-          <div className="space-y-5">
+          <div className="space-y-5" role="status" aria-live="polite" aria-label="Loading workspace">
+            <div className="flex flex-col items-center justify-center gap-3 py-6">
+              <div className="relative flex items-center justify-center w-24 h-24">
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-full border-[3px] border-zinc-200 dark:border-[#3A3B40] border-t-[#FFE45C] animate-spin"
+                />
+                <img
+                  src={`${import.meta.env.BASE_URL}brand/igs-logo.png`}
+                  alt=""
+                  className="w-14 h-auto object-contain animate-pulse rounded bg-[#18191C] p-1.5"
+                />
+              </div>
+              <p className="text-xs font-medium text-zinc-500 dark:text-[#B8B5AC]">Loading your workspace…</p>
+            </div>
             <div className="h-14 bg-white dark:bg-[#202124] border border-zinc-200 dark:border-[#3A3B40] rounded-xl animate-pulse" />
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               {Array.from({ length: 8 }).map((_, i) => (
