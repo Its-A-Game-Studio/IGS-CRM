@@ -1,0 +1,257 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    color-scheme: light;
+    /* Light Mode — Notebook Paper */
+    --crm-bg: #FAFAF6;
+    --crm-grid-line: rgba(23, 23, 23, 0.055);
+    --crm-surface: #FFFFFF;
+    --crm-subtle: #F3F2EC;
+    --crm-ink: #171717;
+    --crm-muted: #525252;
+    --crm-border: #252525;
+    --crm-border-flat: #D6D5CE;
+    --crm-border-input: #252525;
+    --crm-border-hover: #171717;
+    --crm-border-strong: #171717;
+    --crm-divider: #E5E4DC;
+
+    /* Subtle Hard Offset Shadows */
+    --crm-shadow-card: 3px 3px 0 #252525;
+    --crm-shadow-card-sm: 2px 2px 0 #252525;
+    --crm-shadow-btn: 2px 2px 0 #252525;
+    --crm-shadow-btn-hover: 3px 3px 0 #252525;
+
+    /* Consistent Pastel Sticky-Note Accents */
+    --crm-sticky-yellow: #FFE45C;
+    --crm-sticky-pink: #FFB8C8;
+    --crm-sticky-blue: #A9D8FF;
+    --crm-sticky-green: #B9E8A9;
+    --crm-sticky-ink: #171717;
+
+    /* Primary Action Accent */
+    --crm-accent: #FFE45C;
+    --crm-accent-hover: #F8D94E;
+    --crm-accent-ink: #171717;
+    --crm-accent-border: #171717;
+    --crm-accent-shadow: #171717;
+
+    --crm-scroll-thumb: #C9C7BE;
+    --crm-scroll-thumb-hover: #8E8C84;
+  }
+
+  .dark {
+    color-scheme: dark;
+    /* Dark Mode — Dark Graphite Notebook */
+    --crm-bg: #111214;
+    --crm-grid-line: rgba(245, 242, 233, 0.055);
+    --crm-surface: #202124;
+    --crm-subtle: #2A2B2F;
+    --crm-ink: #F5F2E9;
+    --crm-muted: #B8B5AC;
+    --crm-border: #55545A;
+    --crm-border-flat: #3D3E44;
+    --crm-border-input: #55545A;
+    --crm-border-hover: #81808A;
+    --crm-border-strong: #FFE45C;
+    --crm-divider: #34353A;
+
+    /* Subtle Dark Offset Shadows */
+    --crm-shadow-card: 3px 3px 0 #070809;
+    --crm-shadow-card-sm: 2px 2px 0 #070809;
+    --crm-shadow-btn: 2px 2px 0 #070809;
+    --crm-shadow-btn-hover: 3px 3px 0 #070809;
+
+    /* Preserve Exact Pastel Sticky-Note Accents */
+    --crm-sticky-yellow: #FFE45C;
+    --crm-sticky-pink: #FFB8C8;
+    --crm-sticky-blue: #A9D8FF;
+    --crm-sticky-green: #B9E8A9;
+    --crm-sticky-ink: #171717;
+
+    /* Primary Action Accent */
+    --crm-accent: #FFE45C;
+    --crm-accent-hover: #FFEC85;
+    --crm-accent-ink: #171717;
+    --crm-accent-border: #55545A;
+    --crm-accent-shadow: #070809;
+
+    --crm-scroll-thumb: #45464C;
+    --crm-scroll-thumb-hover: #64656E;
+  }
+
+  html, body {
+    background-color: var(--crm-bg);
+    background-image:
+      linear-gradient(to right, var(--crm-grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--crm-grid-line) 1px, transparent 1px);
+    background-size: 24px 24px;
+    background-attachment: fixed;
+    color: var(--crm-ink);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    transition: background-color 160ms ease, color 160ms ease;
+  }
+}
+
+.font-marker {
+  font-family: 'Permanent Marker', cursive;
+  letter-spacing: 0.02em;
+}
+
+.font-mono-tabular {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Notebook Neo-Brutalist Surfaces — Dual Theme */
+.nb-card {
+  background-color: var(--crm-surface);
+  border: 1.5px solid var(--crm-border);
+  box-shadow: var(--crm-shadow-card);
+  border-radius: 10px;
+}
+
+.nb-card-flat {
+  background-color: var(--crm-surface);
+  border: 1px solid var(--crm-border-flat);
+  border-radius: 8px;
+}
+
+.nb-sticky-tag {
+  color: var(--crm-sticky-ink);
+  border: 1.5px solid #252525;
+  box-shadow: var(--crm-shadow-card-sm);
+  border-radius: 6px;
+}
+
+.dark .nb-sticky-tag {
+  border-color: #111214;
+}
+
+.nb-btn {
+  border: 1.5px solid var(--crm-border-input);
+  box-shadow: var(--crm-shadow-btn);
+  border-radius: 8px;
+  font-weight: 500;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 120ms ease;
+}
+
+.nb-btn:hover:not(:disabled) {
+  border-color: var(--crm-border-hover);
+  transform: translate(-0.5px, -0.5px);
+  box-shadow: var(--crm-shadow-btn-hover);
+}
+
+.nb-btn:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: none;
+}
+
+.nb-btn:focus-visible {
+  outline: 2px solid var(--crm-border-strong);
+  outline-offset: 2px;
+}
+
+.nb-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Primary CTA — Tactile Pastel Yellow Sticky Accent */
+.nb-btn-primary {
+  background-color: var(--crm-accent);
+  color: var(--crm-accent-ink);
+  border: 1.5px solid var(--crm-accent-border);
+  box-shadow: 2px 2px 0 var(--crm-accent-shadow);
+  border-radius: 8px;
+  font-weight: 600;
+  transition: background-color 140ms ease, transform 120ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 120ms ease;
+}
+
+.nb-btn-primary:hover:not(:disabled) {
+  background-color: var(--crm-accent-hover);
+  transform: translate(-0.5px, -0.5px);
+  box-shadow: 3px 3px 0 var(--crm-accent-shadow);
+}
+
+.nb-btn-primary:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--crm-accent-shadow);
+}
+
+.nb-btn-primary:focus-visible {
+  outline: 2px solid var(--crm-border-strong);
+  outline-offset: 2px;
+}
+
+.nb-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.nb-input {
+  background-color: var(--crm-surface);
+  border: 1.5px solid var(--crm-border-flat);
+  border-radius: 8px;
+  color: var(--crm-ink);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.dark .nb-input {
+  background-color: var(--crm-subtle);
+  border-color: var(--crm-border);
+}
+
+.nb-input::placeholder {
+  color: var(--crm-muted);
+  opacity: 0.78;
+}
+
+.nb-input:hover {
+  border-color: var(--crm-border-hover);
+}
+
+.nb-input:focus {
+  outline: none;
+  border-color: var(--crm-border-strong);
+  box-shadow: 0 0 0 2px rgba(255, 228, 92, 0.32);
+}
+
+.nb-divider {
+  border-top: 1px solid var(--crm-divider);
+}
+
+/* Clean custom scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--crm-bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--crm-scroll-thumb);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--crm-scroll-thumb-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html, body, .nb-btn, .nb-btn-primary {
+    transition: none;
+    transform: none;
+  }
+}

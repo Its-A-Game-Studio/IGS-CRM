@@ -1,0 +1,8 @@
+{
+  "name": "IGS Studio CRM",
+  "description": "Notebook-style client prospecting, outreach tracking, job opportunity management, and business intelligence dashboard for IGS (It's a Game Studio).",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

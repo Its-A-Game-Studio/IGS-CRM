@@ -1,0 +1,812 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net — default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== PRIMITIVE HELPERS ====================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'ashutoshsinghsuper1234@gmail.com';
+    }
+
+    function memberDocId() {
+      return request.auth.token.email.lower().replace('[^a-z0-9]', '_');
+    }
+
+    function hasActiveMembership() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/workspaceMembers/$(memberDocId()))
+        && get(/databases/$(database)/documents/workspaceMembers/$(memberDocId())).data.status == 'Active';
+    }
+
+    function membershipRole() {
+      return get(/databases/$(database)/documents/workspaceMembers/$(memberDocId())).data.role;
+    }
+
+    function membershipOwnerId() {
+      return get(/databases/$(database)/documents/workspaceMembers/$(memberDocId())).data.ownerId;
+    }
+
+    function canReadOwner(ownerUid) {
+      return isVerifiedUser() && (
+        ownerUid == request.auth.uid
+        || (hasActiveMembership() && membershipOwnerId() == ownerUid)
+      );
+    }
+
+    function canWriteOwner(ownerUid) {
+      return isVerifiedUser() && (
+        ownerUid == request.auth.uid
+        || (
+          hasActiveMembership()
+          && membershipOwnerId() == ownerUid
+          && (membershipRole() == 'Admin' || membershipRole() == 'Manager')
+        )
+      );
+    }
+
+    function canAdminOwner(ownerUid) {
+      return isVerifiedUser() && (
+        ownerUid == request.auth.uid
+        || isBootstrappedAdmin()
+        || (
+          hasActiveMembership()
+          && membershipOwnerId() == ownerUid
+          && membershipRole() == 'Admin'
+        )
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isNonEmptyStr(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isStringList(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || val[0] is string);
+    }
+
+    function isSafeMap(val, maxKeys) {
+      return val is map && val.size() <= maxKeys;
+    }
+
+    // ==================== VALIDATION BLUEPRINTS ====================
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'ownerId', 'email', 'displayName', 'studioName', 'defaultOwnerName',
+          'customOutreachStages', 'savedViews', 'readmeNotes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'email', 'displayName', 'studioName', 'defaultOwnerName',
+          'customOutreachStages', 'savedViews', 'readmeNotes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && isStr(data.email, 200)
+        && isStr(data.displayName, 150)
+        && isStr(data.studioName, 150)
+        && isStr(data.defaultOwnerName, 150)
+        && isStringList(data.customOutreachStages, 30)
+        && data.savedViews is list && data.savedViews.size() <= 30 && (data.savedViews.size() == 0 || data.savedViews[0] is map)
+        && isStr(data.readmeNotes, 20000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspaceMember(data) {
+      return data.keys().hasAll([
+          'ownerId', 'memberEmail', 'displayName', 'role', 'status', 'addedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'memberEmail', 'displayName', 'role', 'status', 'addedBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.memberEmail, 200)
+        && data.memberEmail.size() >= 3
+        && isStr(data.displayName, 150)
+        && (data.role == 'Admin' || data.role == 'Manager' || data.role == 'Viewer')
+        && (data.status == 'Active' || data.status == 'Revoked')
+        && isStr(data.addedBy, 200)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCompany(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'normalizedName', 'region', 'country', 'cityBase',
+          'businessCategory', 'servicesMarket', 'technologySkills', 'officialWebsite',
+          'contactEnquiryPage', 'publicGeneralEmail', 'publicCareersHrEmail', 'publicPhone',
+          'publicFounderLeader', 'publicRole', 'publicDirectContact', 'remoteFromIndiaStatus',
+          'hiringEvidenceRole', 'sourceVerificationUrl', 'notes', 'linkedinCompanySearch',
+          'contactDataQuality', 'suggestedOutreachRoute', 'igsPriority', 'pipelineStage',
+          'outreachStatus', 'assignedOwner', 'nextAction', 'nextFollowUpDate',
+          'lastContactedDate', 'tags', 'extraFields', 'importBatchId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'normalizedName', 'region', 'country', 'cityBase',
+          'businessCategory', 'servicesMarket', 'technologySkills', 'officialWebsite',
+          'contactEnquiryPage', 'publicGeneralEmail', 'publicCareersHrEmail', 'publicPhone',
+          'publicFounderLeader', 'publicRole', 'publicDirectContact', 'remoteFromIndiaStatus',
+          'hiringEvidenceRole', 'sourceVerificationUrl', 'notes', 'linkedinCompanySearch',
+          'contactDataQuality', 'suggestedOutreachRoute', 'igsPriority', 'pipelineStage',
+          'outreachStatus', 'assignedOwner', 'nextAction', 'nextFollowUpDate',
+          'lastContactedDate', 'tags', 'extraFields', 'importBatchId',
+          'lastVerifiedDate', 'aiSourceUrls', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.name, 250)
+        && isNonEmptyStr(data.normalizedName, 250)
+        && isStr(data.region, 120)
+        && isStr(data.country, 120)
+        && isStr(data.cityBase, 160)
+        && isStr(data.businessCategory, 180)
+        && isStr(data.servicesMarket, 1000)
+        && isStr(data.technologySkills, 1000)
+        && isStr(data.officialWebsite, 500)
+        && isStr(data.contactEnquiryPage, 500)
+        && isStr(data.publicGeneralEmail, 250)
+        && isStr(data.publicCareersHrEmail, 250)
+        && isStr(data.publicPhone, 120)
+        && isStr(data.publicFounderLeader, 200)
+        && isStr(data.publicRole, 160)
+        && isStr(data.publicDirectContact, 300)
+        && isStr(data.remoteFromIndiaStatus, 160)
+        && isStr(data.hiringEvidenceRole, 1000)
+        && isStr(data.sourceVerificationUrl, 500)
+        && isStr(data.notes, 5000)
+        && isStr(data.linkedinCompanySearch, 500)
+        && isStr(data.contactDataQuality, 80)
+        && isStr(data.suggestedOutreachRoute, 300)
+        && isStr(data.igsPriority, 60)
+        && isStr(data.pipelineStage, 80)
+        && isStr(data.outreachStatus, 80)
+        && isStr(data.assignedOwner, 150)
+        && isStr(data.nextAction, 500)
+        && isStr(data.nextFollowUpDate, 40)
+        && isStr(data.lastContactedDate, 40)
+        && isStringList(data.tags, 25)
+        && isSafeMap(data.extraFields, 40)
+        && isStr(data.importBatchId, 128)
+        && (!('lastVerifiedDate' in data) || isStr(data.lastVerifiedDate, 40))
+        && (!('aiSourceUrls' in data) || isStringList(data.aiSourceUrls, 15))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContact(data) {
+      return data.keys().hasAll([
+          'ownerId', 'companyId', 'companyName', 'fullName', 'designation', 'department',
+          'email', 'phone', 'linkedinProfile', 'contactType', 'contactSource',
+          'relationshipStatus', 'lastContacted', 'nextFollowUp', 'notes',
+          'importBatchId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'companyId', 'companyName', 'fullName', 'designation', 'department',
+          'email', 'phone', 'linkedinProfile', 'contactType', 'contactSource',
+          'relationshipStatus', 'lastContacted', 'nextFollowUp', 'notes',
+          'importBatchId', 'lastVerifiedDate', 'aiSourceUrls', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isStr(data.companyId, 128)
+        && isStr(data.companyName, 250)
+        && isNonEmptyStr(data.fullName, 200)
+        && isStr(data.designation, 180)
+        && isStr(data.department, 160)
+        && isStr(data.email, 250)
+        && isStr(data.phone, 120)
+        && isStr(data.linkedinProfile, 500)
+        && isStr(data.contactType, 80)
+        && isStr(data.contactSource, 250)
+        && isStr(data.relationshipStatus, 80)
+        && isStr(data.lastContacted, 40)
+        && isStr(data.nextFollowUp, 40)
+        && isStr(data.notes, 3000)
+        && isStr(data.importBatchId, 128)
+        && (!('lastVerifiedDate' in data) || isStr(data.lastVerifiedDate, 40))
+        && (!('aiSourceUrls' in data) || isStringList(data.aiSourceUrls, 15))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOutreachActivity(data) {
+      return data.keys().hasAll([
+          'ownerId', 'companyId', 'companyName', 'contactId', 'contactName',
+          'interactionType', 'dateTime', 'subject', 'messageSummary', 'responseReceived',
+          'outcome', 'nextAction', 'followUpDate', 'internalNotes',
+          'importBatchId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'companyId', 'companyName', 'contactId', 'contactName',
+          'interactionType', 'dateTime', 'subject', 'messageSummary', 'responseReceived',
+          'outcome', 'nextAction', 'followUpDate', 'internalNotes',
+          'importBatchId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isStr(data.companyId, 128)
+        && isNonEmptyStr(data.companyName, 250)
+        && isStr(data.contactId, 128)
+        && isStr(data.contactName, 200)
+        && isNonEmptyStr(data.interactionType, 60)
+        && isStr(data.dateTime, 60)
+        && isStr(data.subject, 300)
+        && isStr(data.messageSummary, 3000)
+        && data.responseReceived is bool
+        && isStr(data.outcome, 120)
+        && isStr(data.nextAction, 500)
+        && isStr(data.followUpDate, 40)
+        && isStr(data.internalNotes, 3000)
+        && isStr(data.importBatchId, 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJobOpportunity(data) {
+      return data.keys().hasAll([
+          'ownerId', 'companyId', 'companyName', 'region', 'country', 'cityBase',
+          'remoteFromIndiaStatus', 'hiringEvidenceRole', 'officialWebsite',
+          'contactEnquiryPage', 'publicCareersHrEmail', 'publicGeneralEmail',
+          'publicPhone', 'publicFounderLeader', 'sourceVerificationUrl', 'notes',
+          'igsPriority', 'jobTitle', 'jobType', 'employmentType', 'requiredSkills',
+          'experienceRequired', 'salaryRange', 'workLocation', 'workMode',
+          'indiaEligibility', 'jobListingUrl', 'dateDiscovered', 'applicationDeadline',
+          'applicationDate', 'applicationStatus', 'resumeVersion', 'recruiterContact',
+          'nextFollowUp', 'interviewDate', 'interviewNotes', 'finalOutcome',
+          'isVerifiedVacancy', 'extraFields', 'importBatchId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'companyId', 'companyName', 'region', 'country', 'cityBase',
+          'remoteFromIndiaStatus', 'hiringEvidenceRole', 'officialWebsite',
+          'contactEnquiryPage', 'publicCareersHrEmail', 'publicGeneralEmail',
+          'publicPhone', 'publicFounderLeader', 'sourceVerificationUrl', 'notes',
+          'igsPriority', 'jobTitle', 'jobType', 'employmentType', 'requiredSkills',
+          'experienceRequired', 'salaryRange', 'workLocation', 'workMode',
+          'indiaEligibility', 'jobListingUrl', 'dateDiscovered', 'applicationDeadline',
+          'applicationDate', 'applicationStatus', 'resumeVersion', 'recruiterContact',
+          'nextFollowUp', 'interviewDate', 'interviewNotes', 'finalOutcome',
+          'isVerifiedVacancy', 'extraFields', 'importBatchId',
+          'lastVerifiedDate', 'aiSourceUrls', 'expiryStatus', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isStr(data.companyId, 128)
+        && isNonEmptyStr(data.companyName, 250)
+        && isStr(data.region, 120)
+        && isStr(data.country, 120)
+        && isStr(data.cityBase, 160)
+        && isStr(data.remoteFromIndiaStatus, 160)
+        && isStr(data.hiringEvidenceRole, 1000)
+        && isStr(data.officialWebsite, 500)
+        && isStr(data.contactEnquiryPage, 500)
+        && isStr(data.publicCareersHrEmail, 250)
+        && isStr(data.publicGeneralEmail, 250)
+        && isStr(data.publicPhone, 120)
+        && isStr(data.publicFounderLeader, 200)
+        && isStr(data.sourceVerificationUrl, 500)
+        && isStr(data.notes, 5000)
+        && isStr(data.igsPriority, 60)
+        && isStr(data.jobTitle, 250)
+        && isStr(data.jobType, 100)
+        && isStr(data.employmentType, 100)
+        && isStr(data.requiredSkills, 1000)
+        && isStr(data.experienceRequired, 160)
+        && isStr(data.salaryRange, 160)
+        && isStr(data.workLocation, 180)
+        && isStr(data.workMode, 60)
+        && isStr(data.indiaEligibility, 120)
+        && isStr(data.jobListingUrl, 500)
+        && isStr(data.dateDiscovered, 40)
+        && isStr(data.applicationDeadline, 40)
+        && isStr(data.applicationDate, 40)
+        && isStr(data.applicationStatus, 80)
+        && isStr(data.resumeVersion, 160)
+        && isStr(data.recruiterContact, 250)
+        && isStr(data.nextFollowUp, 40)
+        && isStr(data.interviewDate, 40)
+        && isStr(data.interviewNotes, 4000)
+        && isStr(data.finalOutcome, 160)
+        && data.isVerifiedVacancy is bool
+        && isSafeMap(data.extraFields, 40)
+        && isStr(data.importBatchId, 128)
+        && (!('lastVerifiedDate' in data) || isStr(data.lastVerifiedDate, 40))
+        && (!('aiSourceUrls' in data) || isStringList(data.aiSourceUrls, 15))
+        && (!('expiryStatus' in data) || isStr(data.expiryStatus, 40))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTask(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'companyId', 'companyName', 'contactId', 'contactName',
+          'jobId', 'jobTitle', 'description', 'priority', 'dueDate', 'status',
+          'assignedTo', 'completedDate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'companyId', 'companyName', 'contactId', 'contactName',
+          'jobId', 'jobTitle', 'description', 'priority', 'dueDate', 'status',
+          'assignedTo', 'completedDate', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.title, 250)
+        && isStr(data.companyId, 128)
+        && isStr(data.companyName, 250)
+        && isStr(data.contactId, 128)
+        && isStr(data.contactName, 200)
+        && isStr(data.jobId, 128)
+        && isStr(data.jobTitle, 250)
+        && isStr(data.description, 3000)
+        && isStr(data.priority, 40)
+        && isStr(data.dueDate, 40)
+        && isStr(data.status, 60)
+        && isStr(data.assignedTo, 150)
+        && isStr(data.completedDate, 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidImportHistory(data) {
+      return data.keys().hasAll([
+          'ownerId', 'batchId', 'fileName', 'sheetsImported', 'totalRows',
+          'createdCount', 'updatedCount', 'skippedCount', 'reviewCount', 'failedCount',
+          'undone', 'readmeContent', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'batchId', 'fileName', 'sheetsImported', 'totalRows',
+          'createdCount', 'updatedCount', 'skippedCount', 'reviewCount', 'failedCount',
+          'undone', 'readmeContent', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.batchId, 128)
+        && isNonEmptyStr(data.fileName, 250)
+        && isStringList(data.sheetsImported, 20)
+        && data.totalRows is int && data.totalRows >= 0 && data.totalRows <= 100000
+        && data.createdCount is int && data.createdCount >= 0 && data.createdCount <= 100000
+        && data.updatedCount is int && data.updatedCount >= 0 && data.updatedCount <= 100000
+        && data.skippedCount is int && data.skippedCount >= 0 && data.skippedCount <= 100000
+        && data.reviewCount is int && data.reviewCount >= 0 && data.reviewCount <= 100000
+        && data.failedCount is int && data.failedCount >= 0 && data.failedCount <= 100000
+        && data.undone is bool
+        && isStr(data.readmeContent, 20000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll([
+          'ownerId', 'entityType', 'entityId', 'entityName', 'action', 'summary', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'entityType', 'entityId', 'entityName', 'action', 'summary', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.entityType, 60)
+        && isStr(data.entityId, 128)
+        && isStr(data.entityName, 250)
+        && isNonEmptyStr(data.action, 120)
+        && isStr(data.summary, 500)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAiApproval(data) {
+      return data.keys().hasAll([
+          'ownerId', 'entityType', 'actionType', 'targetEntityId', 'targetEntityName',
+          'sourceFeature', 'summary', 'proposedChanges', 'previousValues', 'sourceUrls',
+          'confidence', 'status', 'requestedBy', 'reviewedBy', 'reviewedAt',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'entityType', 'actionType', 'targetEntityId', 'targetEntityName',
+          'sourceFeature', 'summary', 'proposedChanges', 'previousValues', 'sourceUrls',
+          'confidence', 'status', 'requestedBy', 'reviewedBy', 'reviewedAt',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && (data.entityType == 'company' || data.entityType == 'contact' || data.entityType == 'job' || data.entityType == 'task')
+        && isNonEmptyStr(data.actionType, 60)
+        && isStr(data.targetEntityId, 128)
+        && isNonEmptyStr(data.targetEntityName, 250)
+        && isNonEmptyStr(data.sourceFeature, 100)
+        && isStr(data.summary, 500)
+        && isSafeMap(data.proposedChanges, 40)
+        && isSafeMap(data.previousValues, 40)
+        && isStringList(data.sourceUrls, 15)
+        && isStr(data.confidence, 40)
+        && (data.status == 'Pending' || data.status == 'Approved' || data.status == 'Rejected')
+        && isStr(data.requestedBy, 200)
+        && isStr(data.reviewedBy, 200)
+        && isStr(data.reviewedAt, 60)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAiAutomation(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'workflowType', 'triggerType', 'schedule', 'enabled',
+          'requireApproval', 'config', 'lastRunAt', 'nextRunAt', 'lastRunStatus',
+          'lastRunSummary', 'runCount', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'workflowType', 'triggerType', 'schedule', 'enabled',
+          'requireApproval', 'config', 'lastRunAt', 'nextRunAt', 'lastRunStatus',
+          'lastRunSummary', 'runCount', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.name, 200)
+        && isNonEmptyStr(data.workflowType, 60)
+        && isNonEmptyStr(data.triggerType, 60)
+        && isNonEmptyStr(data.schedule, 60)
+        && data.enabled is bool
+        && data.requireApproval is bool
+        && isSafeMap(data.config, 20)
+        && isStr(data.lastRunAt, 60)
+        && isStr(data.nextRunAt, 60)
+        && isStr(data.lastRunStatus, 60)
+        && isStr(data.lastRunSummary, 3000)
+        && data.runCount is int && data.runCount >= 0 && data.runCount <= 100000
+        && isStr(data.createdBy, 200)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAiUsageLog(data) {
+      return data.keys().hasAll([
+          'ownerId', 'feature', 'provider', 'model', 'status', 'actorEmail',
+          'summary', 'estimatedTokens', 'latencyMs', 'resultsCount', 'sourceUrls', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'feature', 'provider', 'model', 'status', 'actorEmail',
+          'summary', 'estimatedTokens', 'latencyMs', 'resultsCount', 'sourceUrls', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.feature, 100)
+        && isNonEmptyStr(data.provider, 80)
+        && isStr(data.model, 100)
+        && isStr(data.status, 40)
+        && isStr(data.actorEmail, 200)
+        && isStr(data.summary, 500)
+        && data.estimatedTokens is int && data.estimatedTokens >= 0 && data.estimatedTokens <= 1000000
+        && data.latencyMs is int && data.latencyMs >= 0 && data.latencyMs <= 600000
+        && data.resultsCount is int && data.resultsCount >= 0 && data.resultsCount <= 1000
+        && isStringList(data.sourceUrls, 15)
+        && data.createdAt is timestamp;
+    }
+
+    // ==================== COLLECTION RULES ====================
+
+    match /users/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && userId == request.auth.uid;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email', 'displayName', 'studioName', 'defaultOwnerName',
+          'customOutreachStages', 'savedViews', 'readmeNotes', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(userId) && userId == request.auth.uid;
+    }
+
+    match /workspaceMembers/{memberId} {
+      allow get: if isVerifiedUser()
+        && isValidId(memberId)
+        && (
+          existing().ownerId == request.auth.uid
+          || existing().memberEmail == request.auth.token.email.lower()
+          || canAdminOwner(existing().ownerId)
+        );
+      allow list: if isVerifiedUser()
+        && (
+          resource.data.ownerId == request.auth.uid
+          || resource.data.memberEmail == request.auth.token.email.lower()
+        );
+      allow create: if isVerifiedUser()
+        && isValidId(memberId)
+        && isValidWorkspaceMember(incoming())
+        && memberId == incoming().memberEmail.lower().replace('[^a-z0-9]', '_')
+        && canAdminOwner(incoming().ownerId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(memberId)
+        && isValidWorkspaceMember(incoming())
+        && canAdminOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'role', 'status', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(memberId) && canAdminOwner(existing().ownerId);
+    }
+
+    match /companies/{companyId} {
+      allow get: if isVerifiedUser() && isValidId(companyId) && canReadOwner(existing().ownerId);
+      allow list: if canReadOwner(resource.data.ownerId);
+      allow create: if isVerifiedUser()
+        && isValidId(companyId)
+        && isValidCompany(incoming())
+        && canWriteOwner(incoming().ownerId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(companyId)
+        && isValidCompany(incoming())
+        && canWriteOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'pipelineStage', 'outreachStatus', 'igsPriority', 'tags', 'nextAction',
+            'nextFollowUpDate', 'lastContactedDate', 'assignedOwner', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'normalizedName', 'region', 'country', 'cityBase',
+            'businessCategory', 'servicesMarket', 'technologySkills', 'officialWebsite',
+            'contactEnquiryPage', 'publicGeneralEmail', 'publicCareersHrEmail', 'publicPhone',
+            'publicFounderLeader', 'publicRole', 'publicDirectContact', 'remoteFromIndiaStatus',
+            'hiringEvidenceRole', 'sourceVerificationUrl', 'notes', 'linkedinCompanySearch',
+            'contactDataQuality', 'suggestedOutreachRoute', 'igsPriority', 'pipelineStage',
+            'outreachStatus', 'assignedOwner', 'nextAction', 'nextFollowUpDate',
+            'lastContactedDate', 'tags', 'extraFields', 'importBatchId',
+            'lastVerifiedDate', 'aiSourceUrls', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(companyId) && canWriteOwner(existing().ownerId);
+    }
+
+    match /contacts/{contactId} {
+      allow get: if isVerifiedUser() && isValidId(contactId) && canReadOwner(existing().ownerId);
+      allow list: if canReadOwner(resource.data.ownerId);
+      allow create: if isVerifiedUser()
+        && isValidId(contactId)
+        && isValidContact(incoming())
+        && canWriteOwner(incoming().ownerId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(contactId)
+        && isValidContact(incoming())
+        && canWriteOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'companyId', 'companyName', 'fullName', 'designation', 'department',
+          'email', 'phone', 'linkedinProfile', 'contactType', 'contactSource',
+          'relationshipStatus', 'lastContacted', 'nextFollowUp', 'notes',
+          'importBatchId', 'lastVerifiedDate', 'aiSourceUrls', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(contactId) && canWriteOwner(existing().ownerId);
+    }
+
+    match /outreachActivities/{activityId} {
+      allow get: if isVerifiedUser() && isValidId(activityId) && canReadOwner(existing().ownerId);
+      allow list: if canReadOwner(resource.data.ownerId);
+      allow create: if isVerifiedUser()
+        && isValidId(activityId)
+        && isValidOutreachActivity(incoming())
+        && canWriteOwner(incoming().ownerId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(activityId)
+        && isValidOutreachActivity(incoming())
+        && canWriteOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'companyId', 'companyName', 'contactId', 'contactName', 'interactionType',
+          'dateTime', 'subject', 'messageSummary', 'responseReceived', 'outcome',
+          'nextAction', 'followUpDate', 'internalNotes', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(activityId) && canWriteOwner(existing().ownerId);
+    }
+
+    match /jobOpportunities/{jobId} {
+      allow get: if isVerifiedUser() && isValidId(jobId) && canReadOwner(existing().ownerId);
+      allow list: if canReadOwner(resource.data.ownerId);
+      allow create: if isVerifiedUser()
+        && isValidId(jobId)
+        && isValidJobOpportunity(incoming())
+        && canWriteOwner(incoming().ownerId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(jobId)
+        && isValidJobOpportunity(incoming())
+        && canWriteOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'applicationStatus', 'nextFollowUp', 'interviewDate', 'interviewNotes',
+            'finalOutcome', 'isVerifiedVacancy', 'expiryStatus', 'lastVerifiedDate', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'companyId', 'companyName', 'region', 'country', 'cityBase',
+            'remoteFromIndiaStatus', 'hiringEvidenceRole', 'officialWebsite',
+            'contactEnquiryPage', 'publicCareersHrEmail', 'publicGeneralEmail',
+            'publicPhone', 'publicFounderLeader', 'sourceVerificationUrl', 'notes',
+            'igsPriority', 'jobTitle', 'jobType', 'employmentType', 'requiredSkills',
+            'experienceRequired', 'salaryRange', 'workLocation', 'workMode',
+            'indiaEligibility', 'jobListingUrl', 'dateDiscovered', 'applicationDeadline',
+            'applicationDate', 'applicationStatus', 'resumeVersion', 'recruiterContact',
+            'nextFollowUp', 'interviewDate', 'interviewNotes', 'finalOutcome',
+            'isVerifiedVacancy', 'extraFields', 'importBatchId',
+            'lastVerifiedDate', 'aiSourceUrls', 'expiryStatus', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(jobId) && canWriteOwner(existing().ownerId);
+    }
+
+    match /tasks/{taskId} {
+      allow get: if isVerifiedUser() && isValidId(taskId) && canReadOwner(existing().ownerId);
+      allow list: if canReadOwner(resource.data.ownerId);
+      allow create: if isVerifiedUser()
+        && isValidId(taskId)
+        && isValidTask(incoming())
+        && canWriteOwner(incoming().ownerId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(taskId)
+        && isValidTask(incoming())
+        && canWriteOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'completedDate', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'companyId', 'companyName', 'contactId', 'contactName',
+            'jobId', 'jobTitle', 'description', 'priority', 'dueDate', 'status',
+            'assignedTo', 'completedDate', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(taskId) && canWriteOwner(existing().ownerId);
+    }
+
+    match /importHistory/{importId} {
+      allow get: if isVerifiedUser() && isValidId(importId) && canReadOwner(existing().ownerId);
+      allow list: if canReadOwner(resource.data.ownerId);
+      allow create: if isVerifiedUser()
+        && isValidId(importId)
+        && isValidImportHistory(incoming())
+        && canWriteOwner(incoming().ownerId)
+        && incoming().undone == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(importId)
+        && isValidImportHistory(incoming())
+        && canWriteOwner(existing().ownerId)
+        && existing().undone == false
+        && incoming().undone == true
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['undone', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(importId) && canWriteOwner(existing().ownerId);
+    }
+
+    match /activityLogs/{logId} {
+      allow get: if isVerifiedUser() && isValidId(logId) && canReadOwner(existing().ownerId);
+      allow list: if canReadOwner(resource.data.ownerId);
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidActivityLog(incoming())
+        && canWriteOwner(incoming().ownerId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(logId) && canWriteOwner(existing().ownerId);
+    }
+
+    match /aiApprovals/{approvalId} {
+      allow get: if isVerifiedUser() && isValidId(approvalId) && canReadOwner(existing().ownerId);
+      allow list: if canReadOwner(resource.data.ownerId);
+      allow create: if isVerifiedUser()
+        && isValidId(approvalId)
+        && isValidAiApproval(incoming())
+        && canWriteOwner(incoming().ownerId)
+        && incoming().status == 'Pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(approvalId)
+        && isValidAiApproval(incoming())
+        && canWriteOwner(existing().ownerId)
+        && existing().status == 'Pending'
+        && (incoming().status == 'Approved' || incoming().status == 'Rejected')
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'reviewedBy', 'reviewedAt', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(approvalId) && canWriteOwner(existing().ownerId);
+    }
+
+    match /aiAutomations/{automationId} {
+      allow get: if isVerifiedUser() && isValidId(automationId) && canReadOwner(existing().ownerId);
+      allow list: if canReadOwner(resource.data.ownerId);
+      allow create: if isVerifiedUser()
+        && isValidId(automationId)
+        && isValidAiAutomation(incoming())
+        && canWriteOwner(incoming().ownerId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(automationId)
+        && isValidAiAutomation(incoming())
+        && canWriteOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'enabled', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'lastRunAt', 'nextRunAt', 'lastRunStatus', 'lastRunSummary', 'runCount', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'workflowType', 'triggerType', 'schedule', 'enabled',
+            'requireApproval', 'config', 'nextRunAt', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(automationId) && canWriteOwner(existing().ownerId);
+    }
+
+    match /aiUsageLogs/{usageId} {
+      allow get: if isVerifiedUser() && isValidId(usageId) && canReadOwner(existing().ownerId);
+      allow list: if canReadOwner(resource.data.ownerId);
+      allow create: if isVerifiedUser()
+        && isValidId(usageId)
+        && isValidAiUsageLog(incoming())
+        && canWriteOwner(incoming().ownerId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(usageId) && canAdminOwner(existing().ownerId);
+    }
+  }
+}

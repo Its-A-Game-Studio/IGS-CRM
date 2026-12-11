@@ -1,0 +1,370 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User workspace preferences, custom outreach stages, saved filter views, and imported workbook Read Me notes.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 150 },
+        "studioName": { "type": "string", "maxLength": 150 },
+        "defaultOwnerName": { "type": "string", "maxLength": 150 },
+        "customOutreachStages": { "type": "array" },
+        "savedViews": { "type": "array" },
+        "readmeNotes": { "type": "string", "maxLength": 20000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "email", "displayName", "studioName", "defaultOwnerName", "customOutreachStages", "savedViews", "readmeNotes", "createdAt", "updatedAt"]
+    },
+    "WorkspaceMember": {
+      "title": "WorkspaceMember",
+      "description": "Shared workspace team member with Admin, Manager, or Viewer role for collaborative CRM and AI authorization.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "memberEmail": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 150 },
+        "role": { "type": "string", "enum": ["Admin", "Manager", "Viewer"], "maxLength": 40 },
+        "status": { "type": "string", "enum": ["Active", "Revoked"], "maxLength": 40 },
+        "addedBy": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "memberEmail", "displayName", "role", "status", "addedBy", "createdAt", "updatedAt"]
+    },
+    "Company": {
+      "title": "Company",
+      "description": "Master company record preserving all IGS Excel columns, CRM business development fields, and AI verification metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 250 },
+        "normalizedName": { "type": "string", "minLength": 1, "maxLength": 250 },
+        "region": { "type": "string", "maxLength": 120 },
+        "country": { "type": "string", "maxLength": 120 },
+        "cityBase": { "type": "string", "maxLength": 160 },
+        "businessCategory": { "type": "string", "maxLength": 180 },
+        "servicesMarket": { "type": "string", "maxLength": 1000 },
+        "technologySkills": { "type": "string", "maxLength": 1000 },
+        "officialWebsite": { "type": "string", "maxLength": 500 },
+        "contactEnquiryPage": { "type": "string", "maxLength": 500 },
+        "publicGeneralEmail": { "type": "string", "maxLength": 250 },
+        "publicCareersHrEmail": { "type": "string", "maxLength": 250 },
+        "publicPhone": { "type": "string", "maxLength": 120 },
+        "publicFounderLeader": { "type": "string", "maxLength": 200 },
+        "publicRole": { "type": "string", "maxLength": 160 },
+        "publicDirectContact": { "type": "string", "maxLength": 300 },
+        "remoteFromIndiaStatus": { "type": "string", "maxLength": 160 },
+        "hiringEvidenceRole": { "type": "string", "maxLength": 1000 },
+        "sourceVerificationUrl": { "type": "string", "maxLength": 500 },
+        "notes": { "type": "string", "maxLength": 5000 },
+        "linkedinCompanySearch": { "type": "string", "maxLength": 500 },
+        "contactDataQuality": { "type": "string", "maxLength": 80 },
+        "suggestedOutreachRoute": { "type": "string", "maxLength": 300 },
+        "igsPriority": { "type": "string", "maxLength": 60 },
+        "pipelineStage": { "type": "string", "maxLength": 80 },
+        "outreachStatus": { "type": "string", "maxLength": 80 },
+        "assignedOwner": { "type": "string", "maxLength": 150 },
+        "nextAction": { "type": "string", "maxLength": 500 },
+        "nextFollowUpDate": { "type": "string", "maxLength": 40 },
+        "lastContactedDate": { "type": "string", "maxLength": 40 },
+        "tags": { "type": "array" },
+        "extraFields": { "type": "object" },
+        "importBatchId": { "type": "string", "maxLength": 128 },
+        "lastVerifiedDate": { "type": "string", "maxLength": 40 },
+        "aiSourceUrls": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "normalizedName", "region", "country", "cityBase", "businessCategory", "servicesMarket", "technologySkills", "officialWebsite", "contactEnquiryPage", "publicGeneralEmail", "publicCareersHrEmail", "publicPhone", "publicFounderLeader", "publicRole", "publicDirectContact", "remoteFromIndiaStatus", "hiringEvidenceRole", "sourceVerificationUrl", "notes", "linkedinCompanySearch", "contactDataQuality", "suggestedOutreachRoute", "igsPriority", "pipelineStage", "outreachStatus", "assignedOwner", "nextAction", "nextFollowUpDate", "lastContactedDate", "tags", "extraFields", "importBatchId", "createdAt", "updatedAt"]
+    },
+    "Contact": {
+      "title": "Contact",
+      "description": "Individual decision-maker or HR contact linked to a Company with AI source tracking.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "companyId": { "type": "string", "maxLength": 128 },
+        "companyName": { "type": "string", "maxLength": 250 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "designation": { "type": "string", "maxLength": 180 },
+        "department": { "type": "string", "maxLength": 160 },
+        "email": { "type": "string", "maxLength": 250 },
+        "phone": { "type": "string", "maxLength": 120 },
+        "linkedinProfile": { "type": "string", "maxLength": 500 },
+        "contactType": { "type": "string", "maxLength": 80 },
+        "contactSource": { "type": "string", "maxLength": 250 },
+        "relationshipStatus": { "type": "string", "maxLength": 80 },
+        "lastContacted": { "type": "string", "maxLength": 40 },
+        "nextFollowUp": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 3000 },
+        "importBatchId": { "type": "string", "maxLength": 128 },
+        "lastVerifiedDate": { "type": "string", "maxLength": 40 },
+        "aiSourceUrls": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "companyId", "companyName", "fullName", "designation", "department", "email", "phone", "linkedinProfile", "contactType", "contactSource", "relationshipStatus", "lastContacted", "nextFollowUp", "notes", "importBatchId", "createdAt", "updatedAt"]
+    },
+    "OutreachActivity": {
+      "title": "OutreachActivity",
+      "description": "Chronological outreach interaction log linked to a company and optional contact.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "companyId": { "type": "string", "maxLength": 128 },
+        "companyName": { "type": "string", "maxLength": 250 },
+        "contactId": { "type": "string", "maxLength": 128 },
+        "contactName": { "type": "string", "maxLength": 200 },
+        "interactionType": { "type": "string", "maxLength": 60 },
+        "dateTime": { "type": "string", "maxLength": 60 },
+        "subject": { "type": "string", "maxLength": 300 },
+        "messageSummary": { "type": "string", "maxLength": 3000 },
+        "responseReceived": { "type": "boolean" },
+        "outcome": { "type": "string", "maxLength": 120 },
+        "nextAction": { "type": "string", "maxLength": 500 },
+        "followUpDate": { "type": "string", "maxLength": 40 },
+        "internalNotes": { "type": "string", "maxLength": 3000 },
+        "importBatchId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "companyId", "companyName", "contactId", "contactName", "interactionType", "dateTime", "subject", "messageSummary", "responseReceived", "outcome", "nextAction", "followUpDate", "internalNotes", "importBatchId", "createdAt", "updatedAt"]
+    },
+    "JobOpportunity": {
+      "title": "JobOpportunity",
+      "description": "Remote job lead or active application opportunity with verification and expiry tracking.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "companyId": { "type": "string", "maxLength": 128 },
+        "companyName": { "type": "string", "minLength": 1, "maxLength": 250 },
+        "region": { "type": "string", "maxLength": 120 },
+        "country": { "type": "string", "maxLength": 120 },
+        "cityBase": { "type": "string", "maxLength": 160 },
+        "remoteFromIndiaStatus": { "type": "string", "maxLength": 160 },
+        "hiringEvidenceRole": { "type": "string", "maxLength": 1000 },
+        "officialWebsite": { "type": "string", "maxLength": 500 },
+        "contactEnquiryPage": { "type": "string", "maxLength": 500 },
+        "publicCareersHrEmail": { "type": "string", "maxLength": 250 },
+        "publicGeneralEmail": { "type": "string", "maxLength": 250 },
+        "publicPhone": { "type": "string", "maxLength": 120 },
+        "publicFounderLeader": { "type": "string", "maxLength": 200 },
+        "sourceVerificationUrl": { "type": "string", "maxLength": 500 },
+        "notes": { "type": "string", "maxLength": 5000 },
+        "igsPriority": { "type": "string", "maxLength": 60 },
+        "jobTitle": { "type": "string", "maxLength": 250 },
+        "jobType": { "type": "string", "maxLength": 100 },
+        "employmentType": { "type": "string", "maxLength": 100 },
+        "requiredSkills": { "type": "string", "maxLength": 1000 },
+        "experienceRequired": { "type": "string", "maxLength": 160 },
+        "salaryRange": { "type": "string", "maxLength": 160 },
+        "workLocation": { "type": "string", "maxLength": 180 },
+        "workMode": { "type": "string", "maxLength": 60 },
+        "indiaEligibility": { "type": "string", "maxLength": 120 },
+        "jobListingUrl": { "type": "string", "maxLength": 500 },
+        "dateDiscovered": { "type": "string", "maxLength": 40 },
+        "applicationDeadline": { "type": "string", "maxLength": 40 },
+        "applicationDate": { "type": "string", "maxLength": 40 },
+        "applicationStatus": { "type": "string", "maxLength": 80 },
+        "resumeVersion": { "type": "string", "maxLength": 160 },
+        "recruiterContact": { "type": "string", "maxLength": 250 },
+        "nextFollowUp": { "type": "string", "maxLength": 40 },
+        "interviewDate": { "type": "string", "maxLength": 40 },
+        "interviewNotes": { "type": "string", "maxLength": 4000 },
+        "finalOutcome": { "type": "string", "maxLength": 160 },
+        "isVerifiedVacancy": { "type": "boolean" },
+        "extraFields": { "type": "object" },
+        "importBatchId": { "type": "string", "maxLength": 128 },
+        "lastVerifiedDate": { "type": "string", "maxLength": 40 },
+        "aiSourceUrls": { "type": "array" },
+        "expiryStatus": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "companyId", "companyName", "region", "country", "cityBase", "remoteFromIndiaStatus", "hiringEvidenceRole", "officialWebsite", "contactEnquiryPage", "publicCareersHrEmail", "publicGeneralEmail", "publicPhone", "publicFounderLeader", "sourceVerificationUrl", "notes", "igsPriority", "jobTitle", "jobType", "employmentType", "requiredSkills", "experienceRequired", "salaryRange", "workLocation", "workMode", "indiaEligibility", "jobListingUrl", "dateDiscovered", "applicationDeadline", "applicationDate", "applicationStatus", "resumeVersion", "recruiterContact", "nextFollowUp", "interviewDate", "interviewNotes", "finalOutcome", "isVerifiedVacancy", "extraFields", "importBatchId", "createdAt", "updatedAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Action item or follow-up linked to a company, contact, or job opportunity.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 250 },
+        "companyId": { "type": "string", "maxLength": 128 },
+        "companyName": { "type": "string", "maxLength": 250 },
+        "contactId": { "type": "string", "maxLength": 128 },
+        "contactName": { "type": "string", "maxLength": 200 },
+        "jobId": { "type": "string", "maxLength": 128 },
+        "jobTitle": { "type": "string", "maxLength": 250 },
+        "description": { "type": "string", "maxLength": 3000 },
+        "priority": { "type": "string", "maxLength": 40 },
+        "dueDate": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "maxLength": 60 },
+        "assignedTo": { "type": "string", "maxLength": 150 },
+        "completedDate": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "companyId", "companyName", "contactId", "contactName", "jobId", "jobTitle", "description", "priority", "dueDate", "status", "assignedTo", "completedDate", "createdAt", "updatedAt"]
+    },
+    "ImportHistory": {
+      "title": "ImportHistory",
+      "description": "Audit log of Excel and CSV imports with undo tracking.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "batchId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 250 },
+        "sheetsImported": { "type": "array" },
+        "totalRows": { "type": "integer" },
+        "createdCount": { "type": "integer" },
+        "updatedCount": { "type": "integer" },
+        "skippedCount": { "type": "integer" },
+        "reviewCount": { "type": "integer" },
+        "failedCount": { "type": "integer" },
+        "undone": { "type": "boolean" },
+        "readmeContent": { "type": "string", "maxLength": 20000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "batchId", "fileName", "sheetsImported", "totalRows", "createdCount", "updatedCount", "skippedCount", "reviewCount", "failedCount", "undone", "readmeContent", "createdAt", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Chronological feed of workspace events across companies, contacts, outreach, jobs, tasks, and AI actions.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "entityType": { "type": "string", "maxLength": 60 },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "entityName": { "type": "string", "maxLength": 250 },
+        "action": { "type": "string", "maxLength": 120 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "entityType", "entityId", "entityName", "action", "summary", "createdAt"]
+    },
+    "AiApprovalItem": {
+      "title": "AiApprovalItem",
+      "description": "Approval queue record for AI-generated CRM mutations with source verification and diff preview.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "entityType": { "type": "string", "enum": ["company", "contact", "job", "task"], "maxLength": 40 },
+        "actionType": { "type": "string", "maxLength": 60 },
+        "targetEntityId": { "type": "string", "maxLength": 128 },
+        "targetEntityName": { "type": "string", "maxLength": 250 },
+        "sourceFeature": { "type": "string", "maxLength": 100 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "proposedChanges": { "type": "object" },
+        "previousValues": { "type": "object" },
+        "sourceUrls": { "type": "array" },
+        "confidence": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["Pending", "Approved", "Rejected"], "maxLength": 40 },
+        "requestedBy": { "type": "string", "maxLength": 200 },
+        "reviewedBy": { "type": "string", "maxLength": 200 },
+        "reviewedAt": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "entityType", "actionType", "targetEntityId", "targetEntityName", "sourceFeature", "summary", "proposedChanges", "previousValues", "sourceUrls", "confidence", "status", "requestedBy", "reviewedBy", "reviewedAt", "createdAt", "updatedAt"]
+    },
+    "AiAutomation": {
+      "title": "AiAutomation",
+      "description": "Configurable AI workflow automation schedule, trigger, action parameters, and execution history.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "workflowType": { "type": "string", "maxLength": 60 },
+        "triggerType": { "type": "string", "maxLength": 60 },
+        "schedule": { "type": "string", "maxLength": 60 },
+        "enabled": { "type": "boolean" },
+        "requireApproval": { "type": "boolean" },
+        "config": { "type": "object" },
+        "lastRunAt": { "type": "string", "maxLength": 60 },
+        "nextRunAt": { "type": "string", "maxLength": 60 },
+        "lastRunStatus": { "type": "string", "maxLength": 60 },
+        "lastRunSummary": { "type": "string", "maxLength": 3000 },
+        "runCount": { "type": "integer" },
+        "createdBy": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "workflowType", "triggerType", "schedule", "enabled", "requireApproval", "config", "lastRunAt", "nextRunAt", "lastRunStatus", "lastRunSummary", "runCount", "createdBy", "createdAt", "updatedAt"]
+    },
+    "AiUsageLog": {
+      "title": "AiUsageLog",
+      "description": "Immutable AI activity, provider usage, latency, and source audit log.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "feature": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "provider": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "model": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "maxLength": 40 },
+        "actorEmail": { "type": "string", "maxLength": 200 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "estimatedTokens": { "type": "integer" },
+        "latencyMs": { "type": "integer" },
+        "resultsCount": { "type": "integer" },
+        "sourceUrls": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "feature", "provider", "model", "status", "actorEmail", "summary", "estimatedTokens", "latencyMs", "resultsCount", "sourceUrls", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user workspace preferences, custom stages, saved views, and Read Me documentation."
+    },
+    "/workspaceMembers/{memberId}": {
+      "schema": { "$ref": "#/entities/WorkspaceMember" },
+      "description": "Shared workspace team roster managing Admin, Manager, and Viewer roles."
+    },
+    "/companies/{companyId}": {
+      "schema": { "$ref": "#/entities/Company" },
+      "description": "Master company directory records in the shared IGS workspace."
+    },
+    "/contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/Contact" },
+      "description": "Individual business contacts linked to companies."
+    },
+    "/outreachActivities/{activityId}": {
+      "schema": { "$ref": "#/entities/OutreachActivity" },
+      "description": "Chronological outreach interactions and follow-up records."
+    },
+    "/jobOpportunities/{jobId}": {
+      "schema": { "$ref": "#/entities/JobOpportunity" },
+      "description": "Remote job leads and active job applications."
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "Action items and scheduled follow-ups."
+    },
+    "/importHistory/{importId}": {
+      "schema": { "$ref": "#/entities/ImportHistory" },
+      "description": "Excel/CSV import logs supporting batch undo."
+    },
+    "/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Chronological activity feed entries."
+    },
+    "/aiApprovals/{approvalId}": {
+      "schema": { "$ref": "#/entities/AiApprovalItem" },
+      "description": "AI-proposed CRM changes awaiting Admin/Manager review and approval."
+    },
+    "/aiAutomations/{automationId}": {
+      "schema": { "$ref": "#/entities/AiAutomation" },
+      "description": "Configured AI workflow automations, schedules, and run history."
+    },
+    "/aiUsageLogs/{usageId}": {
+      "schema": { "$ref": "#/entities/AiUsageLog" },
+      "description": "Immutable AI activity and API usage tracking ledger."
+    }
+  }
+}
